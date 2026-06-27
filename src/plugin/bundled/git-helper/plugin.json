@@ -1,0 +1,11 @@
+{
+  "id": "git-helper",
+  "name": "Git Helper",
+  "version": "2.0.0",
+  "description": "Git 辅助插件：命令(git-status/diff/branch/log) + AI 工具(git_status/diff/commit/log) + 状态栏分支指示",
+  "author": "ForgeMeteor",
+  "main": "index.ts",
+  "enabled": true,
+  "tui": true,
+  "dependencies": []
+}

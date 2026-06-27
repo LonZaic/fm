@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["bun"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@fm-core/*": ["../forgemeteor/src/*"],
+      "@fm-cli/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "bin", "../forgemeteor/src"]
+}

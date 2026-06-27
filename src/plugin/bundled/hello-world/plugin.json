@@ -1,0 +1,11 @@
+{
+  "id": "hello-world",
+  "name": "Hello World",
+  "version": "1.0.0",
+  "description": "FM CLI 插件系统示例：演示命令/工具/TUI插槽/系统提示注入",
+  "author": "ForgeMeteor",
+  "main": "index.ts",
+  "enabled": true,
+  "tui": true,
+  "dependencies": []
+}

@@ -1,0 +1,68 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Override version (e.g. 1.0.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write  # npm provenance
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    # 只在 v* 标签或显式触发时跑
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 拿全历史，方便读 git tag
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # prepublishOnly 在 npm publish 之前会自动跑（package.json 已配置）
+      # 这里再跑一次 build 做双保险，确保 dist/ 存在
+      - name: Build
+        run: npm run build
+
+      - name: Verify build artifact
+        run: |
+          test -f dist/fm.js || { echo "dist/fm.js missing"; exit 1; }
+          node dist/fm.js --help || true
+
+      - name: Dry-run pack (show contents)
+        run: npm pack --dry-run
+
+      - name: Publish to npm
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            *.tgz

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "chunks": [
+    {
+      "id": "crud-fastapi",
+      "name": "FastAPI CRUD 模板",
+      "category": "backend",
+      "description": "FastAPI 增删改查接口骨架，含路由、模型、校验",
+      "keywords": ["crud", "增删改查", "接口", "api", "fastapi", "rest", "增", "删", "改", "查"],
+      "techStack": ["python", "fastapi", "pydantic"],
+      "intent": ["create", "implement"],
+      "variables": [
+        { "name": "model", "description": "数据模型名（如 User）", "required": true },
+        { "name": "fields", "description": "字段列表（如 name:str, age:int）", "required": true },
+        { "name": "path", "description": "路由路径（如 /users）", "required": true }
+      ],
+      "template": "crud-fastapi/template.ts"
+    },
+    {
+      "id": "auth-jwt",
+      "name": "JWT 认证模块",
+      "category": "backend",
+      "description": "JWT 登录注册 + 密码哈希 + token 校验中间件",
+      "keywords": ["auth", "login", "登录", "注册", "jwt", "token", "认证", "鉴权", "密码"],
+      "techStack": ["python", "fastapi", "jwt"],
+      "intent": ["create", "implement"],
+      "variables": [
+        { "name": "secret", "description": "JWT 密钥", "required": true },
+        { "name": "expire", "description": "token 过期时间（分钟）", "required": false }
+      ],
+      "template": "auth-jwt/template.ts"
+    },
+    {
+      "id": "react-component",
+      "name": "React 组件骨架",
+      "category": "frontend",
+      "description": "React 函数组件 + props 类型 + 样式占位",
+      "keywords": ["component", "组件", "react", "tsx", "jsx", "ui"],
+      "techStack": ["react", "typescript"],
+      "intent": ["create", "implement"],
+      "variables": [
+        { "name": "name", "description": "组件名（如 UserCard）", "required": true },
+        { "name": "props", "description": "props 字段列表", "required": false }
+      ],
+      "template": "react-component/template.ts"
+    }
+  ]
+}

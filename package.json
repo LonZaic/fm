@@ -1,0 +1,81 @@
+{
+  "name": "fm-cli",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ForgeMeteor CLI — 全世界最好的 AI 编程终端助手",
+  "license": "MIT",
+  "author": "ForgeMeteor",
+  "homepage": "https://github.com/forgemeteor/fm-cli",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/forgemeteor/fm-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/forgemeteor/fm-cli/issues"
+  },
+  "keywords": [
+    "ai",
+    "cli",
+    "coding-assistant",
+    "agent",
+    "tui",
+    "ink",
+    "react",
+    "deepseek",
+    "anthropic",
+    "opencode",
+    "claude-code"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "fm": "./dist/fm.js"
+  },
+  "main": "./dist/fm.js",
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "README.zh.md",
+    "README.zh-TW.md",
+    "README.zh-HK.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "bun run bin/fm.ts",
+    "build": "bun build bin/fm.ts --outdir dist --target node --external ink --external react --external react-dom --external react-devtools-core --external @anthropic-ai/sdk --external better-sqlite3 --external commander --external drizzle-orm --external ink-text-input --external node-pty --external shell-quote --external string-width --external zod && node fix-shebang.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "biome check src tests",
+    "lint:fix": "biome check --write src tests",
+    "format": "biome format --write src tests",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "better-sqlite3": "^12.11.1",
+    "commander": "^13.1.0",
+    "drizzle-orm": "^0.45.2",
+    "ink": "^7.1.0",
+    "ink-text-input": "^6.0.0",
+    "node-pty": "^1.1.0",
+    "react": "^19.2.7",
+    "shell-quote": "^1.8.2",
+    "string-width": "^8.2.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/bun": "latest",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.2.17",
+    "@vitest/coverage-v8": "^2.1.0",
+    "drizzle-kit": "^0.31.10",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}

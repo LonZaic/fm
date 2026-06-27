@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# ════════════════════════════════════════════════════════════
+# install — FM CLI 一键安装脚本（curl | bash）
+#
+# 用法：
+#   curl -fsSL https://forgemeteor.dev/install | bash
+#   curl -fsSL https://forgemeteor.dev/install | bash -s -- --version 1.2.3
+#   curl -fsSL https://forgemeteor.dev/install | bash -s -- --no-modify-path
+#   ./install --binary /path/to/fm   # 从本地 bundle 装
+#
+# 借鉴 opencode install.sh 的结构（参数解析、shell rc 修改、进度提示），
+# 但适配 npm 包场景：装的是 fm-cli npm 包，不是预编译二进制。
+# ════════════════════════════════════════════════════════════
+set -euo pipefail
+APP=fm
+
+MUTED='\033[0;2m'
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+ORANGE='\033[38;5;214m'
+NC='\033[0m'
+
+usage() {
+    cat <<EOF
+FM CLI Installer
+
+Usage: install.sh [options]
+
+Options:
+    -h, --help              Display this help message
+    -v, --version <version> Install a specific npm version (e.g. 1.2.3)
+    -b, --binary <path>     Install from a local npm-packed .tgz instead of registry
+        --no-modify-path    Don't modify shell config files (.zshrc, .bashrc, etc.)
+        --dry-run           Print what would happen, don't actually install
+
+Examples:
+    curl -fsSL https://forgemeteor.dev/install | bash
+    curl -fsSL https://forgemeteor.dev/install | bash -s -- --version 1.2.3
+    ./install --binary ./fm-cli-1.0.0.tgz
+EOF
+}
+
+requested_version=""
+no_modify_path=false
+dry_run=false
+binary_path=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        -v|--version)
+            [[ -z "${2:-}" ]] && { echo -e "${RED}Error: --version requires an argument${NC}" >&2; exit 1; }
+            requested_version="$2"; shift 2 ;;
+        -b|--binary)
+            [[ -z "${2:-}" ]] && { echo -e "${RED}Error: --binary requires a path argument${NC}" >&2; exit 1; }
+            binary_path="$2"; shift 2 ;;
+        --no-modify-path) no_modify_path=true; shift ;;
+        --dry-run) dry_run=true; shift ;;
+        *) echo -e "${ORANGE}Warning: Unknown option '$1'${NC}" >&2; shift ;;
+    esac
+done
+
+print_msg() {
+    local level=$1 msg=$2 color=""
+    case "$level" in
+        info) color="${NC}" ;;
+        warn) color="${ORANGE}" ;;
+        error) color="${RED}" ;;
+        ok) color="${GREEN}" ;;
+    esac
+    echo -e "${color}${msg}${NC}"
+}
+
+# ─── 前置依赖检查 ────────────────────────────────────────
+check_node() {
+    if ! command -v node >/dev/null 2>&1; then
+        print_msg error "Node.js is required but not installed."
+        print_msg info "Install from https://nodejs.org/ (need >= 20)"
+        exit 1
+    fi
+    node_version=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+    if [[ "$node_version" -lt 20 ]]; then
+        print_msg error "Node.js >= 20 required (you have $(node --version))"
+        exit 1
+    fi
+}
+
+check_npm() {
+    if ! command -v npm >/dev/null 2>&1; then
+        print_msg error "npm is required but not installed."
+        print_msg info "It ships with Node.js — see https://nodejs.org/"
+        exit 1
+    fi
+}
+
+# ─── 检测是否已装旧版本 ──────────────────────────────────
+check_existing() {
+    if ! command -v "$APP" >/dev/null 2>&1; then
+        return 0
+    fi
+    installed=$("$APP" --version 2>/dev/null | head -n1 | tr -d 'fmv ' || echo "")
+    if [[ -n "$requested_version" && "$installed" == "$requested_version" ]]; then
+        print_msg info "${MUTED}Version ${NC}$installed${MUTED} already installed${NC}"
+        exit 0
+    fi
+    print_msg info "${MUTED}Existing install found: ${NC}$installed${MUTED}. Upgrading...${NC}"
+}
+
+# ─── 安装核心 ────────────────────────────────────────────
+install_from_registry() {
+    local pkg_spec="fm-cli"
+    [[ -n "$requested_version" ]] && pkg_spec="fm-cli@$requested_version"
+
+    print_msg info "\n${MUTED}Installing ${NC}fm-cli ${MUTED}from npm: ${NC}$pkg_spec"
+    if $dry_run; then
+        print_msg warn "[dry-run] would run: npm install -g $pkg_spec"
+        return 0
+    fi
+    if npm install -g "$pkg_spec"; then
+        print_msg ok "✓ installed $pkg_spec"
+    else
+        print_msg error "npm install failed (exit $?)"
+        print_msg info "Try with sudo if you hit EACCES: sudo npm install -g $pkg_spec"
+        exit 1
+    fi
+}
+
+install_from_tgz() {
+    if [[ ! -f "$binary_path" ]]; then
+        print_msg error "File not found: $binary_path"
+        exit 1
+    fi
+    print_msg info "\n${MUTED}Installing ${NC}fm-cli ${MUTED}from local bundle: ${NC}$binary_path"
+    if $dry_run; then
+        print_msg warn "[dry-run] would run: npm install -g $binary_path"
+        return 0
+    fi
+    if npm install -g "$binary_path"; then
+        print_msg ok "✓ installed from $binary_path"
+    else
+        print_msg error "npm install failed (exit $?)"
+        exit 1
+    fi
+}
+
+# ─── 修改 shell rc（参考 opencode 的实现） ───────────────
+add_to_path() {
+    local config_file=$1 command=$2
+    if grep -Fxq "$command" "$config_file" 2>/dev/null; then
+        print_msg info "${MUTED}Already in $config_file, skipping${NC}"
+    elif [[ -w $config_file ]]; then
+        echo -e "\n# fm-cli" >> "$config_file"
+        echo "$command" >> "$config_file"
+        print_msg info "${MUTED}Added ${NC}fm ${MUTED}to PATH in ${NC}$config_file"
+    else
+        print_msg warn "Manually add to $config_file:"
+        print_msg info "  $command"
+    fi
+}
+
+maybe_modify_path() {
+    if $no_modify_path; then
+        print_msg info "${MUTED}Skipped shell rc modification (--no-modify-path)${NC}"
+        return 0
+    fi
+
+    # npm 全局安装通常已经把 bin 放进系统 PATH，这里只做兜底
+    local npm_global_bin
+    npm_global_bin=$(npm config get prefix 2>/dev/null)/bin
+    case "$(basename "${SHELL:-bash}")" in
+        fish)
+            config_files="$HOME/.config/fish/config.fish"
+            cmd="fish_add_path $npm_global_bin"
+            ;;
+        zsh)
+            config_files="${ZDOTDIR:-$HOME}/.zshrc ${ZDOTDIR:-$HOME}/.zshenv"
+            cmd="export PATH=$npm_global_bin:\$PATH"
+            ;;
+        bash)
+            config_files="$HOME/.bashrc $HOME/.bash_profile $HOME/.profile"
+            cmd="export PATH=$npm_global_bin:\$PATH"
+            ;;
+        ash|sh)
+            config_files="$HOME/.ashrc $HOME/.profile"
+            cmd="export PATH=$npm_global_bin:\$PATH"
+            ;;
+        *)
+            config_files="$HOME/.bashrc $HOME/.profile"
+            cmd="export PATH=$npm_global_bin:\$PATH"
+            ;;
+    esac
+
+    # 如果 fm 已经在 PATH 里，不用改
+    if command -v "$APP" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    local wrote=false
+    for f in $config_files; do
+        if [[ -f $f ]]; then
+            add_to_path "$f" "$cmd"
+            wrote=true
+            break
+        fi
+    done
+    if ! $wrote; then
+        print_msg warn "No shell rc found. Add to PATH manually:"
+        print_msg info "  $cmd"
+    fi
+}
+
+# ─── GitHub Actions 额外动作 ─────────────────────────────
+github_actions_path() {
+    if [[ -n "${GITHUB_ACTIONS-}" && "${GITHUB_ACTIONS}" == "true" ]]; then
+        local npm_global_bin
+        npm_global_bin=$(npm config get prefix 2>/dev/null)/bin
+        echo "$npm_global_bin" >> "$GITHUB_PATH"
+        print_msg info "${MUTED}Added $npm_global_bin to \$GITHUB_PATH${NC}"
+    fi
+}
+
+# ─── 主流程 ──────────────────────────────────────────────
+check_node
+check_npm
+check_existing
+
+if [[ -n "$binary_path" ]]; then
+    install_from_tgz
+else
+    install_from_registry
+fi
+
+maybe_modify_path
+github_actions_path
+
+# ─── 成功横幅 ────────────────────────────────────────────
+echo ""
+echo -e "${MUTED}   ${NC}▄▄▄▄▄"
+echo -e "${MUTED}   ${NC}█   █ █▀▀ █▀▀ █ █"
+echo -e "${MUTED}   ${NC}█▄▄▄█ █▀▀ █   █▄█"
+echo -e "${MUTED}   ${NC}  █   ▀▀▀ ▀▀▀ ▀ ▀"
+echo ""
+echo -e "${MUTED}FM CLI installed. To start:${NC}"
+echo ""
+echo -e "  cd <your-project>  ${MUTED}# go to your project${NC}"
+echo -e "  fm                 ${MUTED}# launch the TUI${NC}"
+echo ""
+echo -e "${MUTED}First run? Try:${NC}"
+echo -e "  /setup   ${MUTED}# configure provider & API key${NC}"
+echo -e "  /help    ${MUTED}# list commands${NC}"
+echo -e "  /lang en ${MUTED}# switch UI language${NC}"
+echo ""

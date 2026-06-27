@@ -1,0 +1,36 @@
+# 依赖
+node_modules/
+.bun-cache/
+.npm-cache/
+
+# 构建产物
+dist/
+build/
+
+# 测试
+test/
+tests/
+
+# 本地隐私/运行时数据
+.forgemeteor/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.local
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 无法访问的 reparse point（系统创建）
+src/components/
+
+# 发布包 / 临时产物
+*.tgz
+__runtime_check.ts
+fix-shebang.mjs

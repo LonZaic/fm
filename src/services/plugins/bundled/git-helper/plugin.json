@@ -1,0 +1,9 @@
+{
+  "id": "git-helper",
+  "name": "Git Helper",
+  "version": "1.0.0",
+  "description": "Git 辅助工具：提供 git-status 命令和系统提示注入",
+  "author": "fm-cli",
+  "main": "index.ts",
+  "enabled": true
+}
